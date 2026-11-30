@@ -1,0 +1,16 @@
+{
+  "plugin_id": "django-demo-pod",
+  "name": "Django Demo Pod",
+  "version": "0.1.0",
+  "description": "Django example: who is signed in, translated errors and logging, through the IS proxy.",
+  "base_path": "/api/plugins/django-demo-pod",
+  "runtime": "python",
+  "python": { "entrypoint": "demo_site.asgi:application" },
+  "supported_destination_databases": ["postgres", "oracle"],
+  "requires_host_authentication": true,
+  "requires_host_authorization": true,
+  "requires_host_datasource": true,
+  "allows_own_user_store": false,
+  "allows_own_datasource": false,
+  "resources": { "max_heap_mb": 192 }
+}

@@ -1,0 +1,16 @@
+{
+  "plugin_id": "fastapi-demo-pod",
+  "name": "FastAPI Demo Pod",
+  "version": "0.1.0",
+  "description": "FastAPI example: who is signed in, server-sent events, a WebSocket echo, translated errors and logging.",
+  "base_path": "/api/plugins/fastapi-demo-pod",
+  "runtime": "python",
+  "python": { "entrypoint": "main:app" },
+  "supported_destination_databases": ["postgres", "oracle"],
+  "requires_host_authentication": true,
+  "requires_host_authorization": true,
+  "requires_host_datasource": true,
+  "allows_own_user_store": false,
+  "allows_own_datasource": false,
+  "resources": { "max_heap_mb": 256 }
+}
