@@ -38,11 +38,11 @@ Tudo o que o app usa vai para `app/`, porque num host de apps só `app/` existe:
 
 ```
 projeto-original/                 pacote/<plugin_id>/
-  code/main.py          ───►        app/main.py
-  code/*.py             ───►        app/*.py
-  code/static/          ───►        app/static/
-  dataset/              ───►        app/dataset/
-  requirements.txt      ───►        app/requirements.txt   (revisado, seção 5)
+  code/main.py           -->        app/main.py
+  code/*.py              -->        app/*.py
+  code/static/           -->        app/static/
+  dataset/               -->        app/dataset/
+  requirements.txt       -->        app/requirements.txt   (revisado, seção 5)
                                     plugin-manifest.json   (seção 6)
                                     config/plugin-permissions.json
 ```
@@ -105,7 +105,7 @@ Google Fonts, CDN de JS e CSS, tiles de mapa: o `check_pod.py` acusa. Há três 
 - Liste só o que o código importa:
   `grep -hoE "^(import|from) [a-z_]+" app/*.py | awk '{print $2}' | sort -u`. Um `scikit-learn`
   esquecido no `requirements.txt` vira dezenas de MB na imagem.
-- `xgboost` → `xgboost-cpu`: o import continua `import xgboost`, sem a biblioteca CUDA de ~200 MB.
+- troque `xgboost` por `xgboost-cpu`: o import continua `import xgboost`, sem a biblioteca CUDA de aproximadamente 200 MB.
 - Inclua `uvicorn`. Tire o `uvicorn.run(...)` do `if __name__ == "__main__"` ou deixe como está:
   o launcher não executa o `__main__`.
 - Prefira limites inferiores (`pandas>=2.2`). Num host de apps tudo precisa ter wheel para Linux
@@ -162,14 +162,14 @@ respondem 401 sem o `X-IS-Identity`. Para testá-las, gere um token com uma chav
 
 ```sh
 ./scripts/build-ispz.sh <pod>                    # regras + checksums + .ispz
-# File Manager → staging/, depois:
+# File Manager, pasta staging/, depois:
 iscli -c "plugininstall -path /opt/infinitestack/var/lake/staging/<id>-0.1.0.ispz"              # na instância
 iscli -c "plugininstall -path /opt/infinitestack/var/lake/staging/<id>-0.1.0.ispz -host <host>" # no Kubernetes
 iscli -c "lslog -app <id> -l 50"               # a subida, como no terminal do time
 iscli -c "lsapphosts"                          # estado e host
 ```
 
-No navegador, abra o app por **Agents › Apps** (o botão **Open**) e repita o roteiro de telas da
+No navegador, abra o app por **Agents > Apps** (o botão **Open**) e repita o roteiro de telas da
 seção 1. Compare os números com os da máquina do time: têm que ser os mesmos.
 
 ---
@@ -198,6 +198,6 @@ Isso diminui o script de adaptação a cada versão:
 - dados dentro da pasta do código, ou caminho por variável de ambiente;
 - `requirements.txt` só com o que o código importa;
 - recursos locais, sem CDN;
-- conferir quem chama pelo `X-IS-Identity` ([POD_CONTRACT.md](POD_CONTRACT.md#6-quem-está-chamando-x-is-identity));
+- conferir quem chama pelo `X-IS-Identity` ([POD_CONTRACT.md](POD_CONTRACT.md#7-quem-está-chamando-x-is-identity));
 - mensagens de erro em `pt` e `en`, e erro logado com contexto
-  ([POD_CONTRACT.md](POD_CONTRACT.md#11-logs-e-erros)).
+  ([POD_CONTRACT.md](POD_CONTRACT.md#12-logs-e-erros)).

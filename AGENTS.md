@@ -6,15 +6,16 @@ ser violado** e como trabalhar aqui.
 
 ## O que é este repo
 
-Contrato, regras e exemplos de **Agent Pods**: Agent Apps do InfiniteStack (IS) escritos em outras
-linguagens que não Spring Boot, empacotados como `.ispz`, que rodam na instância ou num host de
-apps Kubernetes. Repositório **público**.
+Contrato, regras e exemplos de **Agent Pods**: Agent Apps do InfiniteStack (IS) escritos na
+linguagem do próprio time (Python hoje; Java, Node e PHP planejados), empacotados como `.ispz`, que
+rodam na instância ou num host de apps Kubernetes. Repositório **público**. O que é específico de
+cada linguagem está em `PYTHON.md`, `JAVA.md`, `NODE.md` e `PHP.md`.
 
 | Diretório | `plugin_id` | Stack |
 |---|---|---|
 | `fastapi-demo-pod` | `fastapi-demo-pod` | Python, FastAPI |
 | `django-demo-pod` | `django-demo-pod` | Python, Django (ASGI) |
-| `scripts/` | — | `build-ispz.sh` e `check_pod.py`, compartilhados |
+| `scripts/` | | `build-ispz.sh`, `check_pod.py` e `check_ascii.py`, compartilhados |
 
 Cada pod é independente: `<pod>/package/<plugin_id>/` é o conteúdo do `.ispz`. Trabalhe dentro do
 pod afetado e não altere outros de carona.
@@ -30,8 +31,9 @@ mudar, ela muda no `POD_CONTRACT.md` e no `check_pod.py` no mesmo PR.
 
 ## Regras invioláveis
 
-1. **Só o que o IS roda.** Hoje é só `runtime: "python"`, com ASGI. Não escreva pod em Node, PHP ou
-   Java desktop como se funcionasse: o contrato descreve esses runtimes como planejados.
+1. **Só o que o IS roda.** Pod em host de apps hoje é só `runtime: "python"`, com ASGI. Não escreva
+   pod em Node ou PHP, nem Java em host de apps, como se funcionasse: os documentos dessas
+   linguagens descrevem runtimes planejados.
 2. **Manifest:** `base_path` = `/api/plugins/<plugin_id>`, com `plugin_id` igual ao nome da pasta.
    `requires_host_authentication`, `requires_host_authorization` e `requires_host_datasource` são
    `true`. `allows_own_*` são `false`.
@@ -46,6 +48,10 @@ mudar, ela muda no `POD_CONTRACT.md` e no `check_pod.py` no mesmo PR.
    um `code` e uma `message` traduzida (`pt` e `en`), com o status HTTP certo. Nada de stack trace
    na resposta.
 10. **Recursos locais:** nada de CDN, Google Fonts ou script de terceiros.
+11. **Só ASCII simples** no lugar de travessão, meia-risca, aspas curvas, setas, bullet, ponto médio,
+    "aproximadamente" e "infinito", no código, nos templates, nos textos de UI e nos `.md`. A tabela
+    está no [POD_CONTRACT.md](POD_CONTRACT.md#13-front-recursos-idioma-e-caracteres). Diagramas em
+    ASCII (`-->`, `|`, `+`). Confira com `python3 scripts/check_ascii.py` antes do commit.
 
 ## Privacidade (repositório público)
 
@@ -69,10 +75,13 @@ sobrescrita.
 - Conventional Commits em pt-BR, com escopo = pod: `feat(django-demo-pod): ...`,
   `docs(contrato): ...`.
 - Branch e PR contra `main`. Não faça commit, push nem bump de versão sem pedido explícito.
+- **Commits, PRs e comentários nunca são assinados por um agente**: nada de `Co-Authored-By` de IA
+  nem "Generated with ...". A autoria é a identidade git configurada na máquina de quem pediu.
 
 ## Checklist antes de dar a tarefa por concluída
 
 - [ ] `./scripts/build-ispz.sh <pod>` passa
+- [ ] `python3 scripts/check_ascii.py` passa
 - [ ] testado com o launcher do IS e o prefixo ([HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md#7-testar-com-o-launcher-do-is-sem-o-is))
 - [ ] erros: log com contexto, resposta traduzida, sem detalhe interno
 - [ ] nenhum dado ou nome de cliente; nenhuma credencial

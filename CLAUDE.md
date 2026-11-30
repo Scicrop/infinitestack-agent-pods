@@ -12,3 +12,6 @@ As instruções do projeto ficam em [AGENTS.md](AGENTS.md), compartilhadas com o
   prefixo `/api/plugins/<id>`, como na seção 7 do guia de portabilidade, e abra as páginas no
   navegador. Ambientes virtuais, caches e downloads ficam fora do repositório.
 - Não faça commit, push nem bump de versão sem pedido explícito.
+- Nunca assine commits, PRs ou comentários como Claude: sem `Co-Authored-By: Claude` e sem
+  "Generated with Claude Code". A autoria é a identidade git da máquina.
+- Só ASCII simples no lugar dos caracteres tipográficos da tabela do contrato, inclusive nos `.md`.

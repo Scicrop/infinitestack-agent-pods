@@ -3,7 +3,8 @@
 #
 #   ./scripts/build-ispz.sh fastapi-demo-pod
 #
-# Checks the package against POD_CONTRACT.md (scripts/check_pod.py), writes checksums.sha256 and
+# Checks the package against POD_CONTRACT.md (scripts/check_pod.py and scripts/check_ascii.py),
+# writes checksums.sha256 and
 # zips the folder. Nothing is compiled: the IS installs app/requirements.txt in its own environment,
 # or in the app image when the pod runs on an app host.
 set -euo pipefail
@@ -15,6 +16,7 @@ plugin_id="$(basename "$package")"
 
 find "$package" -name __pycache__ -type d -prune -exec rm -rf {} +
 python3 "$here/check_pod.py" "$package"
+python3 "$here/check_ascii.py" "$package"
 version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$package/plugin-manifest.json")"
 
 (cd "$package" && find . -type f ! -name checksums.sha256 | sed 's|^\./||' | LC_ALL=C sort \
