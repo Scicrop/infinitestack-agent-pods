@@ -8,4 +8,5 @@ urlpatterns = [
     path("status", views.status),
     path("me", views.me),
     path("fail", views.fail),
+    path("assets/<str:name>", views.asset),
 ]

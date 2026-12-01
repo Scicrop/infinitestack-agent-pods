@@ -1,8 +1,8 @@
 {
   "plugin_id": "django-demo-pod",
   "name": "Django Demo Pod",
-  "version": "0.1.0",
-  "description": "Django example: who is signed in, translated errors and logging, through the IS proxy.",
+  "version": "0.3.0",
+  "description": "Django example: a page with the InfiniteStack logo and an animation, who is signed in, translated errors and logging, through the IS proxy.",
   "base_path": "/api/plugins/django-demo-pod",
   "runtime": "python",
   "python": { "entrypoint": "demo_site.asgi:application" },

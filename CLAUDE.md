@@ -8,9 +8,10 @@ As instruções do projeto ficam em [AGENTS.md](AGENTS.md), compartilhadas com o
 
 - Antes de criar ou portar um pod, leia o [POD_CONTRACT.md](POD_CONTRACT.md). Para portar um app que
   já existe, siga o [HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md).
-- Para validar um pod, rode-o com o launcher do IS (`is_app_host.py` do `infinitestack-back`) e o
-  prefixo `/api/plugins/<id>`, como na seção 7 do guia de portabilidade, e abra as páginas no
-  navegador. Ambientes virtuais, caches e downloads ficam fora do repositório.
+- Para validar um pod, rode-o como o IS roda, com o prefixo `/api/plugins/<id>`, como na seção
+  "Testar como o IS roda, sem o IS" do guia de migração da tecnologia, e abra as páginas no
+  navegador. Confira também que o app ainda roda do jeito de sempre, sem o IS. Ambientes virtuais,
+  caches e downloads ficam fora do repositório.
 - Não faça commit, push nem bump de versão sem pedido explícito.
 - Nunca assine commits, PRs ou comentários como Claude: sem `Co-Authored-By: Claude` e sem
   "Generated with Claude Code". A autoria é a identidade git da máquina.

@@ -1,0 +1,21 @@
+{
+  "plugin_id": "java-demo-pod",
+  "name": "Java Demo Pod",
+  "version": "0.3.0",
+  "description": "Spring Boot example (GraalVM native): a page with the InfiniteStack logo and an animation, who is signed in, translated errors and logging.",
+  "entrypoint": "com.infinitestack.demopod.Application",
+  "base_path": "/api/plugins/java-demo-pod",
+  "supported_destination_databases": ["postgres", "oracle"],
+  "requires_host_authentication": true,
+  "requires_host_authorization": true,
+  "requires_host_datasource": true,
+  "allows_own_user_store": false,
+  "allows_own_datasource": false,
+  "resources": { "max_heap_mb": 192 },
+  "web": {
+    "templates_path": "templates",
+    "static_path": "static",
+    "thymeleaf": true,
+    "local_assets_only": true
+  }
+}

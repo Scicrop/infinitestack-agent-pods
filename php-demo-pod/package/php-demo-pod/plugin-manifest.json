@@ -1,0 +1,16 @@
+{
+  "plugin_id": "php-demo-pod",
+  "name": "PHP Demo Pod",
+  "version": "0.1.0",
+  "description": "PHP example: a page with the InfiniteStack logo and an animation, who is signed in, translated errors and logging.",
+  "base_path": "/api/plugins/php-demo-pod",
+  "runtime": "php",
+  "php": { "document_root": "public", "front_controller": "index.php" },
+  "supported_destination_databases": ["postgres", "oracle"],
+  "requires_host_authentication": true,
+  "requires_host_authorization": true,
+  "requires_host_datasource": true,
+  "allows_own_user_store": false,
+  "allows_own_datasource": false,
+  "resources": { "max_heap_mb": 128 }
+}

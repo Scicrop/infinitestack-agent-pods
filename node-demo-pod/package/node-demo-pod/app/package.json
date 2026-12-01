@@ -1,0 +1,11 @@
+{
+  "name": "node-demo-pod",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "InfiniteStack Agent Pod example in Node.js and Express.",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

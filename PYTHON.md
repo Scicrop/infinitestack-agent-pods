@@ -67,7 +67,8 @@ O que muda no `settings.py` de um projeto Django para virar pod (exemplo complet
 
 ## 5. Dependências
 
-- `app/requirements.txt` com `uvicorn`, só com o que o código importa.
+- `app/requirements.txt` com `uvicorn`, só com o que o código importa. Para ver o que ele importa:
+  `grep -rhoE "^(import|from) [a-z_]+" --include=*.py app/ | awk '{print $2}' | sort -u`.
 - **Na instância:** o IS cria um ambiente por versão com `pip install -r`. Sem internet, use
   `app/wheels/` (`--no-index`).
 - **No host de apps:** o IS resolve as dependências para Linux x86_64 e Python 3.11 com
@@ -100,9 +101,10 @@ env PYTHONPATH=$H IS_PYTHON_ENTRYPOINT=main:app IS_PLUGIN_INSTALL_PATH=$PWD/<pod
     /tmp/pod-venv/bin/python -u $H/is_app_host.py
 ```
 
-Abra `http://127.0.0.1:18800/api/plugins/<id>/`. As rotas com identidade respondem 401 sem
-`X-IS-Identity`. Para testá-las, gere um token com uma chave de teste em `IS_APP_IDENTITY_KEY`, ou faça
-override da dependência no `TestClient` (FastAPI).
+Abra `http://127.0.0.1:18800/api/plugins/<id>/`. Sem `IS_APP_IDENTITY_KEY`, as rotas com identidade
+usam o usuário de `APP_DEV_USER` ([seção 9](#9-identidade-dentro-e-fora-do-is)). Para testar a
+conferência do token, gere um com uma chave de teste em `IS_APP_IDENTITY_KEY`, ou faça override da
+dependência no `TestClient` (FastAPI).
 
 ---
 
@@ -117,3 +119,49 @@ override da dependência no `TestClient` (FastAPI).
 | rotas dão 404 com o prefixo certo | FastAPI anterior a 0.109 |
 | WebSocket fecha na hora com 1006 | falta `websockets` no `requirements.txt` |
 | Django responde 400 Bad Request | `ALLOWED_HOSTS` sem o Host que o runner usa |
+
+---
+
+## 9. Identidade dentro e fora do IS
+
+O SDK `infinitestack_app` só existe dentro do IS: o launcher o põe no caminho do Python. Fora dele (os
+ambientes do time), o `import` falha. Este módulo, copiado para o app (por exemplo `app/identity.py`,
+ou dentro do pacote do projeto Django), aplica a regra de
+[HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md#5-identidade-no-is-e-fora-dele) e
+funciona nos dois lugares:
+
+```python
+"""Who is calling, inside the InfiniteStack and outside it (HOW_TO_PORT_AN_EXISTING_APP.md, section 5).
+
+Inside the IS (IS_APP_IDENTITY_KEY is always set there): the signed X-IS-Identity, through the SDK
+the IS ships with its launcher. Outside it (dev, staging, test), the user in APP_DEV_USER, only
+when it is set; otherwise nobody.
+"""
+
+import os
+from types import SimpleNamespace
+
+try:  # infinitestack_app comes with the IS launcher; it is not installed outside the IS
+    from infinitestack_app import IdentityError, identity_from_headers
+except ImportError:
+    identity_from_headers = None
+
+    class IdentityError(Exception):
+        """No valid caller: answer 401."""
+
+
+def current_identity(headers):
+    """The caller (user_id, username, role, principal_type), or IdentityError."""
+    if os.environ.get("IS_APP_IDENTITY_KEY"):
+        if identity_from_headers is None:
+            raise IdentityError("IS_APP_IDENTITY_KEY is set but the IS SDK is not on the path")
+        return identity_from_headers(headers)
+    user = os.environ.get("APP_DEV_USER")
+    if user:
+        return SimpleNamespace(user_id=user, username=user, role=os.environ.get("APP_DEV_ROLE", "USER"),
+                               principal_type="user")
+    raise IdentityError("outside the IS and APP_DEV_USER is not set")
+```
+
+Como o FastAPI e o Django o usam está em [HOW_TO_PORT_FASTAPI.md](HOW_TO_PORT_FASTAPI.md) e
+[HOW_TO_PORT_DJANGO.md](HOW_TO_PORT_DJANGO.md).

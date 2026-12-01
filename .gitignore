@@ -31,3 +31,10 @@ node_modules/
 .idea/
 .vscode/
 .DS_Store
+
+# Java pods
+target/
+build/
+
+# Local runs of pods
+**/dev/.run/

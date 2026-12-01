@@ -27,13 +27,12 @@ traz o contrato, as regras e os exemplos dos Agent Pods.
 | Linguagem | Na instância | Num host de apps | Documento | Exemplos |
 |---|---|---|---|---|
 | **Python** (FastAPI, Django, outros ASGI) | suportado | suportado | [PYTHON.md](PYTHON.md) | [`fastapi-demo-pod/`](fastapi-demo-pod/), [`django-demo-pod/`](django-demo-pod/) |
-| **Java** (Spring Boot; GraalVM native recomendado) | suportado (agent-apps) | planejado | [JAVA.md](JAVA.md) | no [agent-apps](https://github.com/Scicrop/infinitestack-agent-apps) |
-| **Node** (Express; Fastify, NestJS, Next.js) | planejado | planejado | [NODE.md](NODE.md) | |
-| **PHP** (nginx + PHP-FPM; Laravel, Symfony) | planejado | planejado | [PHP.md](PHP.md) | |
+| **Java** (Spring Boot; GraalVM native recomendado) | suportado | suportado | [JAVA.md](JAVA.md) | [`java-demo-pod/`](java-demo-pod/) |
+| **Node** (Express; Fastify, NestJS, Next.js) | não | suportado | [NODE.md](NODE.md) | [`node-demo-pod/`](node-demo-pod/) |
+| **PHP** (nginx + PHP-FPM; Laravel, Symfony) | não | suportado | [PHP.md](PHP.md) | [`php-demo-pod/`](php-demo-pod/) |
 
-"Planejado" quer dizer que o IS ainda recusa o pacote (`runtime` aceita `jvm`, `native` e `python`) ou
-o `-host` (só `python` vai para host de apps). O documento de cada linguagem já diz o que o runtime
-precisa cumprir, para que seja só implementá-lo.
+Node e PHP rodam só num host de apps: o contêiner do back não tem esses runtimes. Instalado sem
+`-host`, um pod Node ou PHP fica parado até o `setapphost`, e nunca volta para a instância.
 
 ---
 
@@ -42,8 +41,9 @@ precisa cumprir, para que seja só implementá-lo.
 | Arquivo | Para quê |
 |---|---|
 | [POD_CONTRACT.md](POD_CONTRACT.md) | o contrato entre o IS e o pod, em qualquer linguagem: pacote, manifest, prefixo, identidade, ambiente, disco, memória, logs, erros, idioma, caracteres, host de apps |
-| [PYTHON.md](PYTHON.md), [JAVA.md](JAVA.md), [NODE.md](NODE.md), [PHP.md](PHP.md) | o que é específico de cada linguagem: servidor, prefixo, SDK de identidade, dependências, imagem base |
-| [HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md) | levar para o IS um app web que já existe (o caso mais comum) |
+| [PYTHON.md](PYTHON.md), [JAVA.md](JAVA.md), [NODE.md](NODE.md), [PHP.md](PHP.md) | o que é específico de cada linguagem: servidor, prefixo, identidade, dependências, imagem base |
+| [HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md) | levar para o IS um app web que já existe, sem perder o jeito como ele roda nos ambientes do time: a parte comum a todas as linguagens |
+| [HOW_TO_PORT_FASTAPI.md](HOW_TO_PORT_FASTAPI.md), [HOW_TO_PORT_DJANGO.md](HOW_TO_PORT_DJANGO.md), [HOW_TO_PORT_JAVA.md](HOW_TO_PORT_JAVA.md), [HOW_TO_PORT_NODE.md](HOW_TO_PORT_NODE.md), [HOW_TO_PORT_PHP.md](HOW_TO_PORT_PHP.md) | a migração em cada tecnologia |
 | [AGENTS.md](AGENTS.md) | regras para agentes de código (Claude Code, Codex, Cursor) que trabalham aqui |
 
 A identidade visual dos apps está no
@@ -83,3 +83,6 @@ iscli -c "setapphost -app meu-pod -host <host de apps> -confirm"     # mover um 
 | pod num host de apps Kubernetes, `-host`, `setapphost` | `infinitestack-back#1418` e `#1419`; runner 1.0.0 |
 | redirect do app volta para o host do IS | `infinitestack-back#1430` |
 | consumo do pod sem metrics-server (`_is/metrics`) | `infinitestack-back#1431`; runner 1.1.0 |
+| Java (`jvm`, `native`) num host de apps | `infinitestack-back#1433` |
+| Node num host de apps | `infinitestack-back#1434` |
+| PHP num host de apps | `infinitestack-back#1435` |

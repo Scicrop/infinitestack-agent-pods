@@ -7,14 +7,17 @@ ser violado** e como trabalhar aqui.
 ## O que é este repo
 
 Contrato, regras e exemplos de **Agent Pods**: Agent Apps do InfiniteStack (IS) escritos na
-linguagem do próprio time (Python hoje; Java, Node e PHP planejados), empacotados como `.ispz`, que
-rodam na instância ou num host de apps Kubernetes. Repositório **público**. O que é específico de
+linguagem do próprio time (Python, Java, Node e PHP), empacotados como `.ispz`, que rodam na
+instância ou num host de apps Kubernetes (Node e PHP só no host de apps). Repositório **público**. O que é específico de
 cada linguagem está em `PYTHON.md`, `JAVA.md`, `NODE.md` e `PHP.md`.
 
 | Diretório | `plugin_id` | Stack |
 |---|---|---|
 | `fastapi-demo-pod` | `fastapi-demo-pod` | Python, FastAPI |
 | `django-demo-pod` | `django-demo-pod` | Python, Django (ASGI) |
+| `php-demo-pod` | `php-demo-pod` | PHP sem framework; só em host de apps; local com `dev/run.sh` |
+| `java-demo-pod` | `java-demo-pod` | Spring Boot, GraalVM native; instância e host de apps; build com `scripts/build.sh native` |
+| `node-demo-pod` | `node-demo-pod` | Node.js e Express; só em host de apps; build com `scripts/build.sh` (leva `node_modules`) |
 | `scripts/` | | `build-ispz.sh`, `check_pod.py` e `check_ascii.py`, compartilhados |
 
 Cada pod é independente: `<pod>/package/<plugin_id>/` é o conteúdo do `.ispz`. Trabalhe dentro do
@@ -31,9 +34,9 @@ mudar, ela muda no `POD_CONTRACT.md` e no `check_pod.py` no mesmo PR.
 
 ## Regras invioláveis
 
-1. **Só o que o IS roda.** Pod em host de apps hoje é só `runtime: "python"`, com ASGI. Não escreva
-   pod em Node ou PHP, nem Java em host de apps, como se funcionasse: os documentos dessas
-   linguagens descrevem runtimes planejados.
+1. **Só o que o IS roda.** Runtimes: `python` (ASGI), `jvm`, `native`, `node` e `php`. Node e PHP
+   rodam só num host de apps, e o pacote leva as dependências (`app/node_modules`, `app/vendor`): o IS
+   não roda npm nem Composer.
 2. **Manifest:** `base_path` = `/api/plugins/<plugin_id>`, com `plugin_id` igual ao nome da pasta.
    `requires_host_authentication`, `requires_host_authorization` e `requires_host_datasource` são
    `true`. `allows_own_*` são `false`.
@@ -82,7 +85,7 @@ sobrescrita.
 
 - [ ] `./scripts/build-ispz.sh <pod>` passa
 - [ ] `python3 scripts/check_ascii.py` passa
-- [ ] testado com o launcher do IS e o prefixo ([HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md#7-testar-com-o-launcher-do-is-sem-o-is))
+- [ ] testado com o launcher do IS e o prefixo (o guia de migração da tecnologia, listado no [HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md))
 - [ ] erros: log com contexto, resposta traduzida, sem detalhe interno
 - [ ] nenhum dado ou nome de cliente; nenhuma credencial
 - [ ] `POD_CONTRACT.md` atualizado se a regra mudou

@@ -1,8 +1,8 @@
 {
   "plugin_id": "fastapi-demo-pod",
   "name": "FastAPI Demo Pod",
-  "version": "0.1.0",
-  "description": "FastAPI example: who is signed in, server-sent events, a WebSocket echo, translated errors and logging.",
+  "version": "0.3.0",
+  "description": "FastAPI example: a page with the InfiniteStack logo and an animation, who is signed in, server-sent events, a WebSocket echo, translated errors and logging.",
   "base_path": "/api/plugins/fastapi-demo-pod",
   "runtime": "python",
   "python": { "entrypoint": "main:app" },

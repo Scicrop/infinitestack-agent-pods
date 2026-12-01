@@ -10,9 +10,9 @@ imagem base) está no documento de cada uma:
 | Linguagem | Documento | Estado |
 |---|---|---|
 | Python (FastAPI, Django, ASGI) | [PYTHON.md](PYTHON.md) | suportado |
-| Java (Spring Boot, GraalVM native) | [JAVA.md](JAVA.md) | na instância, sim (agent-apps); como pod num host de apps, planejado |
-| Node (Express, Fastify, NestJS, Next.js) | [NODE.md](NODE.md) | planejado |
-| PHP (Laravel, Symfony, PHP puro) | [PHP.md](PHP.md) | planejado |
+| Java (Spring Boot, GraalVM native) | [JAVA.md](JAVA.md) | na instância e num host de apps |
+| Node (Express, Fastify, NestJS, Next.js) | [NODE.md](NODE.md) | só num host de apps |
+| PHP (Laravel, Symfony, PHP puro) | [PHP.md](PHP.md) | só num host de apps |
 
 O [`scripts/check_pod.py`](scripts/check_pod.py) confere as regras que dá para conferir no pacote.
 As outras ficam no [checklist](#15-checklist).
@@ -63,14 +63,14 @@ linha.
 
 ## 2. O que o host faz pelo pod
 
-Em toda linguagem, o IS entrega três peças. Em Python elas existem hoje; nas outras, são o que falta
-construir (ver o documento de cada linguagem).
+Em toda linguagem, o host faz três coisas pelo pod. Quem faz cada uma, em cada linguagem, está no
+documento dela.
 
-| Peça | O que faz |
-|---|---|
-| **Launcher** | sobe o servidor web do app na porta do IS; responde por ele `api/runtime-health` ("já está pronto?") e `_is/metrics` ("quanto consome?"); encerra o app que passa do teto de memória |
-| **Prefixo** | avisa o framework de que o app mora em `/api/plugins/<id>/`, para ele montar rotas, links e redirects com o prefixo |
-| **SDK de identidade** | confere o crachá assinado que o IS manda em cada requisição (`X-IS-Identity`) e diz ao app quem está chamando; também chama a API interna do IS (`ISClient`) |
+| Peça | O que faz | Quem faz |
+|---|---|---|
+| **Launcher** | sobe o servidor web do app na porta do IS; responde `api/runtime-health` ("já está pronto?") e `_is/metrics` ("quanto consome?"); encerra o app que passa do teto de memória | o launcher do IS em Python, Node e PHP. Em Java não há launcher: o IS sobe o jar ou o binário, e o próprio app responde os dois caminhos |
+| **Prefixo** | avisa o framework de que o app mora em `/api/plugins/<id>/`, para ele montar rotas, links e redirects com o prefixo | o IS, pelo `root_path` (Python), pelo `SCRIPT_NAME` (PHP) e por `IS_PLUGIN_BASE_PATH` (Java, Node) |
+| **Identidade** | confere o crachá assinado que o IS manda em cada requisição (`X-IS-Identity`) e diz ao app quem está chamando | o SDK `infinitestack_app` em Python, que o IS entrega com o launcher; nas outras linguagens, o código de referência do pod de exemplo, que o app copia |
 
 ---
 
@@ -88,8 +88,10 @@ construir (ver o documento de cada linguagem).
 - **Tudo o que o app lê fica em `app/`**: código, HTML, JS, CSS, dados e modelos. Num host de apps
   só `app/` vai para a imagem. Um app que lê `../dataset` funciona na máquina do desenvolvedor e
   quebra no cluster.
-- Nada de cache de compilação, ambiente virtual, `node_modules`, `vendor/` do composer ou build local
-  no pacote: as dependências são resolvidas pelo IS (ver o documento da linguagem).
+- Nada de cache de compilação, ambiente virtual ou build local no pacote. Em Python, as dependências
+  são resolvidas pelo IS; em Node e PHP, o pacote leva `app/node_modules` e `app/vendor` prontos, porque
+  o IS não roda npm nem Composer; em Java, o jar ou o binário já as contém (ver o documento da
+  linguagem).
 - Dados de cliente vão no pacote dele, **nunca neste repositório**: o `.gitignore` deixa de fora
   `out/`, `*.ispz`, parquet, CSV e modelos.
 
@@ -147,8 +149,7 @@ o host cuida do prefixo:
 URLs relativas resolvem contra a página. A página principal é `<prefixo>/`, **com barra**, e o IS a
 abre assim. Se o app tem páginas em níveis diferentes (`<prefixo>/relatorios/x`), sirva o HTML com
 `<base href="<prefixo>/">`, como em
-[HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md#3-prefixo), e mantenha todas as
-URLs relativas. WebSocket: `new URL("ws", location.href)` com o protocolo trocado para `ws:` ou
+[HOW_TO_PORT_FASTAPI.md](HOW_TO_PORT_FASTAPI.md#2-prefixo), e mantenha todas as URLs relativas. WebSocket: `new URL("ws", location.href)` com o protocolo trocado para `ws:` ou
 `wss:`.
 
 O caminho sem barra (`/api/plugins/<id>`) recebe do framework um redirect para a versão com barra,
@@ -161,8 +162,8 @@ redirect para a origem do IS. Mesmo assim, não dependa de redirect para chegar 
 
 | Caminho | Quem responde |
 |---|---|
-| `<prefixo>/api/runtime-health` | o launcher, depois de o app carregar e rodar o *startup*; o IS espera por ele antes de mandar tráfego. **Não implemente.** |
-| `<prefixo>/_is/...` | o host. `_is/metrics` é o consumo do processo, lido pelo runner; o proxy recusa `_is/` vindo do navegador (404). **Não crie rotas aqui.** |
+| `<prefixo>/api/runtime-health` | o launcher, depois de o app carregar e rodar o *startup*; o IS espera por ele antes de mandar tráfego. **Não implemente** em Python, Node e PHP. Em Java, o app responde (não há launcher) |
+| `<prefixo>/_is/...` | o host. `_is/metrics` é o consumo do processo, lido pelo runner; o proxy recusa `_is/` vindo do navegador (404). **Não crie rotas aqui**, exceto o `_is/metrics` de um app Java, que é do próprio app (JAVA.md) |
 
 ---
 
@@ -181,11 +182,14 @@ app e manda em toda requisição o `X-IS-Identity`, um JWT HS256:
 
 - **Confie só nele.** `X-IS-User-Id` e `X-IS-Role` ainda chegam por compatibilidade, mas não são
   assinados, e o IS descarta todo `X-IS-*` que venha do navegador.
-- O app **não** tem login, sessão nem tabela de usuários próprios.
+- No IS, o app **não** tem login, sessão nem tabela de usuários próprios. Fora do IS (os ambientes
+  do time), ele continua com o que tem hoje: ver
+  [HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md#5-identidade-no-is-e-fora-dele).
 - Rotas que expõem dados exigem identidade válida e respondem 401 sem ela. O WebSocket confere o
   token no handshake e fecha com 1008.
-- A conferência é um HMAC-SHA256 que toda linguagem tem na biblioteca padrão. O SDK de cada
-  linguagem embrulha isso (ver o documento da linguagem).
+- A conferência é um HMAC-SHA256 que toda linguagem tem na biblioteca padrão. Em Python, o SDK
+  `infinitestack_app` do IS faz isso; nas outras linguagens, o código de referência do pod de exemplo
+  (ver o documento da linguagem).
 
 ---
 
@@ -205,6 +209,7 @@ ambiente que o IS monta:
 | `IS_ACTIVE_LLM_PROVIDER`, `IS_ACTIVE_LLM_MODEL` | sim | sim |
 | `IS_ACTIVE_LLM_CREDENTIAL_KEY` | sim | **não** |
 | `IS_APP_PORT`, `IS_APP_BIND`, `IS_APP_MAX_MEMORY_MB` | lidos pelo launcher | idem |
+| `IS_APP_HEAP_MB` | não | o heap de um app Java (`-Xmx`), usado pelo entrypoint da imagem |
 
 **Num pod remoto, os dados vêm da API interna** (`IS_HOST_BASE_URL`, com os cabeçalhos
 `X-IS-Plugin-Id` e `X-IS-Plugin-Internal-Token`): catálogo, workflows, LLM e diretório. Escrever pela
@@ -224,9 +229,11 @@ app vai no schema `apps`, com o prefixo do `plugin_id`; análise vai em `gold`.
 
 ## 10. Memória e CPU
 
-- `resources.max_heap_mb` é o teto da **memória real (RSS)** do processo, não um heap. O launcher
-  confere a cada 5 s; acima do teto manda SIGTERM e, 15 s depois, SIGKILL.
-- No host de apps, o limite do contêiner é esse teto mais 1/8, com no mínimo 64 MiB a mais: o
+- Em Python, Node e PHP, `resources.max_heap_mb` é o teto da **memória real (RSS)** do app, não um
+  heap. O launcher confere a cada 5 s; acima do teto manda SIGTERM e, 15 s depois, SIGKILL.
+- Em Java, `resources.max_heap_mb` é o heap (`-Xmx`). Num host de apps, o pod recebe o heap mais
+  192 MB (JVM) ou mais 64 MB (nativo), para o que a JVM usa além do heap.
+- No host de apps, o limite do contêiner é a memória do pod mais 1/8, com no mínimo 64 MiB a mais: o
   launcher encerra o app antes de o Kubernetes matá-lo por OOM.
 - **Meça.** Suba o app, use as telas mais pesadas e leia o RSS (`_is/metrics`, o Process Explorer ou
   `ps`). Use esse valor com uns 30 % de folga. Referências:
@@ -320,11 +327,12 @@ app vai no schema `apps`, com o prefixo do `plugin_id`; análise vai em `gold`.
 Quando o administrador põe o pod num host de apps, o IS monta uma imagem OCI sem docker:
 
 - **base:** a imagem base da linguagem, com usuário 10001;
-- **camada:** `app/`, as dependências já resolvidas para Linux x86_64 e o launcher do IS;
+- **camada:** `app/`, as dependências já resolvidas para Linux x86_64 e o launcher do IS (em Java, o
+  jar ou o binário, `web/` e `config/`);
 - **envio:** a imagem vai para o registry da instância, referenciada por digest. O runner aplica
   Deployment, Service e Secret.
 
-A imagem é refeita quando a versão do app ou o launcher do IS mudam.
+A imagem é refeita quando a versão do app, o launcher do IS ou a imagem base mudam.
 
 | Cuidado | Por quê |
 |---|---|
@@ -335,7 +343,7 @@ A imagem é refeita quando a versão do app ou o launcher do IS mudam.
 | sem saída para a internet | o pod só alcança o relay e o DNS; o que precisa de API externa passa pelo IS |
 
 O consumo do pod aparece no IS mesmo sem metrics-server no cluster: o runner lê o `_is/metrics` do
-launcher.
+launcher (em Java, do app).
 
 ---
 
@@ -344,7 +352,8 @@ launcher.
 - [ ] `./scripts/build-ispz.sh <pod>` passa (regras do `check_pod.py`)
 - [ ] tudo o que o app lê está em `app/`; nada lido de `../`
 - [ ] páginas com URLs relativas; abrem em `/api/plugins/<id>/` e em todas as subpáginas
-- [ ] identidade só por `X-IS-Identity`; rotas de dados respondem 401 sem ela
+- [ ] no IS, identidade só por `X-IS-Identity`; rotas de dados respondem 401 sem ela
+- [ ] fora do IS, o app ainda sobe e funciona do jeito de sempre
 - [ ] nenhuma credencial, IP ou URL de instância no código, no manifest ou no log
 - [ ] grava só em `/tmp`
 - [ ] `max_heap_mb` medido com folga; sobe em menos de 90 s
