@@ -78,8 +78,6 @@ def check_external(root, m, errors, warnings):
     choice = external.get("verifies_identity") if isinstance(external, dict) else None
     if not isinstance(choice, bool):
         errors.append("external.verifies_identity must be true or false: the customer's choice, stated (EXTERNAL.md, section 5)")
-    elif choice:
-        errors.append("external.verifies_identity true is not supported by the IS yet: use false (EXTERNAL.md)")
     if isinstance(external, dict) and external.get("calls_is") is True:
         errors.append("external.calls_is true is not supported by the IS yet: use false (EXTERNAL.md)")
     if (root / "app").exists():
@@ -90,6 +88,9 @@ def check_external(root, m, errors, warnings):
                     "-url https://<app> -confirm (EXTERNAL.md, section 3)")
     if choice is False:
         warnings.append("external.verifies_identity is false: whoever opens the app's own URL directly skips the IS login")
+    elif choice is True:
+        warnings.append("external.verifies_identity is true: plugininstall shows the app's key once; it goes to "
+                        "IS_APP_IDENTITY_KEY where the app runs (EXTERNAL.md, section 5)")
 
 
 def check_java(root, m, runtime, errors):

@@ -50,7 +50,7 @@ As outras ficam no [checklist](#15-checklist).
 | Chamadas ao IS | direto ao back | pelo relay do runner, assinado | nenhuma por enquanto (proposta: assinadas pelo próprio app) |
 | Banco | credenciais injetadas | **nenhuma**: dados pela API interna | **nenhuma**: dados pela API interna |
 | Disco | pasta de instalação da versão | raiz **somente leitura**; `/tmp` gravável | do cliente |
-| Conferir o `X-IS-Identity` | obrigatório | obrigatório | escolha do cliente (`external.verifies_identity`); hoje só `false` |
+| Conferir o `X-IS-Identity` | obrigatório | obrigatório | escolha do cliente (`external.verifies_identity`); com `true`, chave fixa por app |
 
 ```
 navegador --> IS (login, RBAC, X-IS-Identity) --+--> pod na instância (127.0.0.1)

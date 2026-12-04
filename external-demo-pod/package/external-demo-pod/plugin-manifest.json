@@ -1,0 +1,15 @@
+{
+  "plugin_id": "external-demo-pod",
+  "name": "External Demo Pod",
+  "version": "0.1.0",
+  "description": "External app example: deployed by the customer, reached through the IS, checks X-IS-Identity.",
+  "base_path": "/api/plugins/external-demo-pod",
+  "runtime": "external",
+  "external": { "verifies_identity": true, "calls_is": false },
+  "supported_destination_databases": ["postgres", "oracle"],
+  "requires_host_authentication": true,
+  "requires_host_authorization": true,
+  "requires_host_datasource": true,
+  "allows_own_user_store": false,
+  "allows_own_datasource": false
+}

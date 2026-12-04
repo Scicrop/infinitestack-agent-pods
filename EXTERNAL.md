@@ -21,8 +21,9 @@ Sem túnel, VPN ou mTLS: HTTPS comum.
 
 ## Estado
 
-A **fatia mínima** está no IS: pacote sem código, URL gravada na instalação e o proxy até ela. O
-resto deste documento é proposta, marcada como tal em cada seção. O IS **recusa na instalação** o
+Está no IS: pacote sem código, URL gravada na instalação, o proxy até ela e, se o cliente escolher,
+a identidade assinada com uma chave fixa por app. O resto deste documento é proposta, marcada como
+tal em cada seção. O IS **recusa na instalação** o
 pacote que depende de algo não implementado, em vez de instalá-lo pela metade.
 
 | Peça | Estado | Seção |
@@ -32,7 +33,8 @@ pacote que depende de algo não implementado, em vez de instalá-lo pela metade.
 | proxy até a URL (HTTP, SSE, WebSocket, rotas públicas) | implementado | [4](#4-encaminhamento) |
 | `appstop`, `appstart`, `lsplugin`, `lslog -app` cientes do externo | implementado | [7](#7-operação-o-que-o-is-faz-e-o-que-não-faz) |
 | `external.verifies_identity: false` | implementado: o app não recebe `X-IS-Identity` | [5](#5-identidade-opcional) |
-| `external.verifies_identity: true` (chave fixa, `appsecrets`) | **proposta**; recusado na instalação | [5](#5-identidade-opcional) |
+| `external.verifies_identity: true` (chave fixa, `appsecrets`) | implementado (back#1484) | [5](#5-identidade-opcional) |
+| exemplo com o middleware e o teste local | [external-demo-pod](external-demo-pod/) | [5](#5-identidade-opcional) |
 | `external.calls_is: true` (chamada assinada pelo app) | **proposta**; recusado na instalação | [6](#6-o-app-chamando-o-is) |
 | saúde consultada pelo IS, `_is/metrics`, `-allow-from` | **proposta** | [6](#6-o-app-chamando-o-is), [7](#7-operação-o-que-o-is-faz-e-o-que-não-faz) |
 | `X-Forwarded-Prefix`, bloqueio de publicação na IS Store | **proposta** | [4](#4-encaminhamento), [7](#7-operação-o-que-o-is-faz-e-o-que-não-faz) |
@@ -66,7 +68,7 @@ No IS, a referência do que está implementado é a seção 9 do `AGENT_POD_DEFI
 | O que o IS garante sobre o código | roda exatamente o `.ispz` validado | nada: roda o que o cliente publicou |
 | Versão | a do `.ispz` | a do deploy do cliente |
 | Logs, memória, restart | no IS (`lslog -app`, Process Explorer, `appstop`) | com o cliente |
-| Identidade | `X-IS-Identity`, conferida pelo app | hoje, nenhuma assinada (seção 5) |
+| Identidade | `X-IS-Identity`, conferida pelo app | `X-IS-Identity` com chave fixa, se o cliente escolher (seção 5) |
 | Dados do IS | API interna (direto ou pelo relay) | hoje, nenhum (seção 6) |
 
 Use o app externo quando o cliente não deixa o IS implantar nada no ambiente dele. Quando deixa, o
@@ -116,7 +118,7 @@ para ninguém achar que o IS vai rodar aquilo.
 | Campo | Regra |
 |---|---|
 | `runtime` | `"external"` |
-| `external.verifies_identity` | **obrigatório**, `true` ou `false`. Sem valor padrão, para que a escolha seja explícita (seção 5). Hoje só `false` é aceito |
+| `external.verifies_identity` | **obrigatório**, `true` ou `false`. Sem valor padrão, para que a escolha seja explícita (seção 5) |
 | `external.calls_is` | `true` quando o app chama a API interna do IS (seção 6). Padrão `false`; hoje só `false` é aceito |
 | `base_path` | `/api/plugins/<plugin_id>`, como em todo app |
 | `requires_host_*`, `allows_own_*` | iguais aos de todo pod ([POD_CONTRACT.md, seção 4](POD_CONTRACT.md#4-manifest)) |
@@ -154,9 +156,9 @@ iscli -c "setappurl -app previsao-demo -url https://app-hml.example.local -confi
 - **A URL é verificada** com o certificado do servidor, pelo truststore do back. Certificado
   autoassinado do lado do cliente fica fora desta versão.
 
-Proposta: com `verifies_identity: true` ou `calls_is: true`, a instalação mostraria **uma vez** os
-segredos que o cliente configura no ambiente dele (seções 5 e 6), e
-`appsecrets -app <id> -rotate -confirm` geraria novos.
+- **Com `verifies_identity: true`**, a primeira instalação mostra **uma vez** a chave de identidade
+  do app (`Identity key:`; `identityKey` no `-json`). Ela vai direto para onde o app roda (seção 5).
+  Instalar uma versão nova mantém a chave.
 
 ---
 
@@ -197,24 +199,48 @@ raiz do próprio domínio, fora do IS, isso é configuração dele.
 **Conferir a identidade é escolha do cliente**, declarada em `external.verifies_identity`. O IS não
 exige.
 
-**Hoje (`verifies_identity: false`).** O IS não manda `X-IS-Identity` ao app externo, porque ainda
-não tem chave fixa para ele. Manda `X-IS-User-Id`, `X-IS-Username`, `X-IS-Role` e
-`X-IS-Principal-Type`, que servem para mostrar quem é, nunca para autorizar: na URL direta do app
-qualquer um os forja. A instalação avisa.
+**Com `verifies_identity: false`.** O IS não manda `X-IS-Identity`. Manda `X-IS-User-Id`,
+`X-IS-Username`, `X-IS-Role` e `X-IS-Principal-Type`, que servem para mostrar quem é, nunca para
+autorizar: na URL direta do app qualquer um os forja. A instalação avisa.
 
-| Com `verifies_identity: false` | |
+| | `verifies_identity: false` | `verifies_identity: true` |
+|---|---|---|
+| quem entra pelo IS | passa pelo login e pelo RBAC do IS | idem, e o app recebe o token |
+| quem entra pela URL do app | entra como o cliente deixou a URL | 401 |
+| o app sabe quem é o usuário | não com segurança | sim, pelo token |
+
+**Com `verifies_identity: true`.** O IS manda o `X-IS-Identity` em toda requisição, como a um pod
+([POD_CONTRACT.md, seção 7](POD_CONTRACT.md#7-quem-está-chamando-x-is-identity)): JWT HS256, 60 s
+de vida, `iss` = `infinitestack`, `aud` = `plugin_id`. Num pod a chave é sorteada a cada subida e
+entregue pelo IS; no app externo o IS não sobe nada, então a chave é **fixa por app**:
+
+- sorteada na primeira instalação e mostrada **uma vez**; o cliente a guarda onde o app roda (um
+  Secret do Kubernetes, por exemplo) como `IS_APP_IDENTITY_KEY`;
+- mantida quando uma versão nova é instalada; apagada numa versão com `false` e ao desinstalar a
+  última versão;
+- `appsecrets -app <id>` diz se ela existe e desde quando, nunca a chave;
+- `appsecrets -app <id> -rotate -confirm` sorteia outra e a mostra uma vez. A anterior para de
+  assinar na hora, e o app responde 401 até receber a nova.
+
+**No app.** O [external-demo-pod](external-demo-pod/) tem o `is_identity.py`, um middleware ASGI só
+com a biblioteca padrão para copiar: confere assinatura, `iss`, `aud` e `exp` (5 s de tolerância),
+responde 401 (WebSocket: fecha com 1008) e deixa `/health` livre para as sondas do cluster. O
+ambiente:
+
+| Variável | Valor |
 |---|---|
-| quem entra pelo IS | passa pelo login e pelo RBAC do IS |
-| quem entra pela URL do cliente | entra como o cliente deixou a URL, sem o IS |
-| o app sabe quem é o usuário | não com segurança |
+| `IS_APP_IDENTITY_KEY` | a chave; sem ela, nada é conferido |
+| `IS_PLUGIN_ID` | o `plugin_id`, a audiência; obrigatório com a chave |
+| `IS_IDENTITY_REQUIRED` | `1` na imagem de produção: sem a chave o app **não sobe**, em vez de ir ao ar aberto |
 
-**Proposta (`verifies_identity: true`).** O IS mandaria o `X-IS-Identity` em toda requisição, igual a
-um pod ([POD_CONTRACT.md, seção 7](POD_CONTRACT.md#7-quem-está-chamando-x-is-identity)): JWT HS256,
-60 s de vida, `aud` = `plugin_id`. Num pod a chave é sorteada a cada subida e entregue pelo IS; no
-app externo o IS não sobe nada, então a chave seria **fixa por app**, gerada na instalação,
-mostrada uma vez e guardada pelo cliente (um Secret do Kubernetes, por exemplo). A rotação
-(`appsecrets -app <id> -rotate -confirm`) trocaria a chave na hora; o app recusaria as requisições
-até receber a nova. Restringir a URL do app ao IP do IS seria recomendado, a critério do cliente.
+**Teste local**, em três modos (detalhes no README do exemplo):
+
+1. sem chave: o app sobe sem conferir, avisa no log e o `/health` diz `"identity": "off"`;
+2. com uma chave de teste e tokens gerados pelo `tools/token_dev.py`, por `curl` ou por uma extensão
+   de cabeçalhos no navegador;
+3. ponta a ponta com um IS local, instalando o `.ispz` com `-url http://host.docker.internal:8000`.
+
+A chave de produção nunca passa pela máquina do desenvolvedor: vai do IS direto para onde o app roda.
 
 ---
 
@@ -280,6 +306,7 @@ IPs de saída do cliente.
 - [ ] a URL do app (`https://host[:porta]`), alcançável a partir do servidor do IS; qualquer porta
 - [ ] o app servindo sob `/api/plugins/<plugin_id>/`, com URLs relativas nas páginas
 - [ ] a decisão sobre `verifies_identity`, sabendo o que ela significa (seção 5)
+- [ ] com `true`: onde guardar a chave (`IS_APP_IDENTITY_KEY`) e quem a recebe na instalação
 
 O cliente **não** precisa dar ao IS acesso ao cluster, ao registry nem ao pipeline.
 
@@ -289,10 +316,8 @@ O cliente **não** precisa dar ao IS acesso ao cluster, ao registry nem ao pipel
 
 | Peça | Mudança |
 |---|---|
-| identidade | chave fixa por app, mostrada na instalação, `appsecrets -rotate`; aceitar `verifies_identity: true` |
 | API interna | o `InternalPortLoopbackFilter` aceitar chamada externa assinada pelo app (seção 6); aceitar `calls_is: true` |
 | SDK | `infinitestack_app` assinando as chamadas com `IS_APP_SIGNING_KEY`, publicado para uso fora do launcher |
 | operação | saúde e `_is/metrics` consultados pelo IS; bloqueio de publicação na IS Store |
 | encaminhamento | `X-Forwarded-Prefix` |
 | front | marca "externo" em Agents > Apps |
-| este repositório | um exemplo `external-demo/` |

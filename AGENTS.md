@@ -18,6 +18,7 @@ cada linguagem está em `PYTHON.md`, `JAVA.md`, `NODE.md` e `PHP.md`.
 | `php-demo-pod` | `php-demo-pod` | PHP sem framework; só em host de apps; local com `dev/run.sh` |
 | `java-demo-pod` | `java-demo-pod` | Spring Boot, GraalVM native; instância e host de apps; build com `scripts/build.sh native` |
 | `node-demo-pod` | `node-demo-pod` | Node.js e Express; só em host de apps; build com `scripts/build.sh` (leva `node_modules`) |
+| `external-demo-pod` | `external-demo-pod` | app externo (o cliente implanta): pacote sem código, `service/` FastAPI conferindo o `X-IS-Identity`; testes com `pytest tests` |
 | `scripts/` | | `build-ispz.sh`, `check_pod.py` e `check_ascii.py`, compartilhados |
 
 Cada pod é independente: `<pod>/package/<plugin_id>/` é o conteúdo do `.ispz`. Trabalhe dentro do

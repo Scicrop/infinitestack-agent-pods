@@ -30,6 +30,7 @@ traz o contrato, as regras e os exemplos dos Agent Pods.
 | **Java** (Spring Boot; GraalVM native recomendado) | suportado | suportado | [JAVA.md](JAVA.md) | [`java-demo-pod/`](java-demo-pod/) |
 | **Node** (Express; Fastify, NestJS, Next.js) | não | suportado | [NODE.md](NODE.md) | [`node-demo-pod/`](node-demo-pod/) |
 | **PHP** (nginx + PHP-FPM; Laravel, Symfony) | não | suportado | [PHP.md](PHP.md) | [`php-demo-pod/`](php-demo-pod/) |
+| **Externo** (qualquer linguagem; o cliente implanta) | não | não | [EXTERNAL.md](EXTERNAL.md) | [`external-demo-pod/`](external-demo-pod/) (FastAPI) |
 
 Node e PHP rodam só num host de apps: o contêiner do back não tem esses runtimes. Instalado sem
 `-host`, um pod Node ou PHP fica parado até o `setapphost`, e nunca volta para a instância.
@@ -88,3 +89,4 @@ iscli -c "setapphost -app meu-pod -host <host de apps> -confirm"     # mover um 
 | Node num host de apps | `infinitestack-back#1434` |
 | PHP num host de apps | `infinitestack-back#1435` |
 | app externo (`runtime: external`, `plugininstall -url`, `setappurl`), fatia mínima | `infinitestack-back` f579ea43 (EXTERNAL.md) |
+| app externo com `verifies_identity: true` (chave fixa, `appsecrets`) | `infinitestack-back#1484` |
