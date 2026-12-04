@@ -36,7 +36,8 @@ mudar, ela muda no `POD_CONTRACT.md` e no `check_pod.py` no mesmo PR.
 
 1. **Só o que o IS roda.** Runtimes: `python` (ASGI), `jvm`, `native`, `node` e `php`. Node e PHP
    rodam só num host de apps, e o pacote leva as dependências (`app/node_modules`, `app/vendor`): o IS
-   não roda npm nem Composer.
+   não roda npm nem Composer. `external` é o app que o cliente implanta e o IS só encaminha
+   ([EXTERNAL.md](EXTERNAL.md)): pacote sem `app/`, `external.verifies_identity` explícito.
 2. **Manifest:** `base_path` = `/api/plugins/<plugin_id>`, com `plugin_id` igual ao nome da pasta.
    `requires_host_authentication`, `requires_host_authorization` e `requires_host_datasource` são
    `true`. `allows_own_*` são `false`.

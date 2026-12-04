@@ -15,8 +15,8 @@ from pathlib import Path
 PLUGIN_ID = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 TEXT_SUFFIXES = {".html", ".htm", ".js", ".mjs", ".cjs", ".css", ".py", ".jinja", ".j2", ".php", ".twig"}
-# The runtimes the IS runs today, and the ones this repository already has pods for (PHP.md).
-SUPPORTED_RUNTIMES = {"python", "jvm", "native", "node", "php"}
+# The runtimes the IS knows today. "external" runs nowhere in the IS: the customer deploys it (EXTERNAL.md).
+SUPPORTED_RUNTIMES = {"python", "jvm", "native", "node", "php", "external"}
 HOST_ONLY_RUNTIMES = {"node", "php"}
 JAVA_RUNTIMES = {"jvm", "native"}
 # An absolute URL path in a page, script or template: it ignores the prefix the IS serves the app at.
@@ -50,7 +50,7 @@ def main(package):
             errors.append(f"{flag} must be false")
     runtime = m.get("runtime") or "jvm"   # no runtime is a JVM app, as in the agent-apps
     if runtime not in SUPPORTED_RUNTIMES:
-        errors.append(f'runtime {runtime!r}: the IS runs "python", "jvm", "native", "node" and "php" (POD_CONTRACT.md)')
+        errors.append(f'runtime {runtime!r}: the IS knows "python", "jvm", "native", "node", "php" and "external" (POD_CONTRACT.md)')
     if runtime in HOST_ONLY_RUNTIMES:
         warnings.append(f'runtime "{runtime}" runs only on an app host: install with -host <host> ({runtime.upper()}.md)')
     if runtime == "python":
@@ -61,12 +61,35 @@ def main(package):
         check_node(root, m, errors, warnings)
     elif runtime in JAVA_RUNTIMES:
         check_java(root, m, runtime, errors)
+    elif runtime == "external":
+        check_external(root, m, errors, warnings)
     heap = (m.get("resources") or {}).get("max_heap_mb")
-    if not isinstance(heap, int) or heap <= 0:
+    if runtime != "external" and (not isinstance(heap, int) or heap <= 0):
         warnings.append("resources.max_heap_mb not set: measure the RSS of the app and set it with headroom")
 
     check_files(root, errors, warnings, runtime)
     return report(errors, warnings)
+
+
+def check_external(root, m, errors, warnings):
+    """An app the customer deploys (EXTERNAL.md): manifest and permissions only, and the identity
+    choice stated. What the IS does not support yet is refused here, as the IS refuses it."""
+    external = m.get("external")
+    choice = external.get("verifies_identity") if isinstance(external, dict) else None
+    if not isinstance(choice, bool):
+        errors.append("external.verifies_identity must be true or false: the customer's choice, stated (EXTERNAL.md, section 5)")
+    elif choice:
+        errors.append("external.verifies_identity true is not supported by the IS yet: use false (EXTERNAL.md)")
+    if isinstance(external, dict) and external.get("calls_is") is True:
+        errors.append("external.calls_is true is not supported by the IS yet: use false (EXTERNAL.md)")
+    if (root / "app").exists():
+        errors.append("app/: an external package carries no code; the app runs where the customer deployed it")
+    if not (root / "config" / "plugin-permissions.json").is_file():
+        errors.append("config/plugin-permissions.json is missing")
+    warnings.append(f"external app: install with -url https://<app>, or set it with setappurl -app {m.get('plugin_id', '<id>')} "
+                    "-url https://<app> -confirm (EXTERNAL.md, section 3)")
+    if choice is False:
+        warnings.append("external.verifies_identity is false: whoever opens the app's own URL directly skips the IS login")
 
 
 def check_java(root, m, runtime, errors):

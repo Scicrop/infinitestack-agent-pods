@@ -41,23 +41,28 @@ As outras ficam no [checklist](#15-checklist).
 
 ## 1. Onde o pod roda
 
-| | Na instância | Num host de apps |
-|---|---|---|
-| Quem decide | padrão | o administrador: `plugininstall -host` ou `setapphost` |
-| Processo | filho do back, no contêiner do back | pod `isapp-<id>` no namespace `is-apps` do cluster |
-| Escuta em | `127.0.0.1:<porta dinâmica>` | `0.0.0.0:8000` (`IS_APP_PORT`); só o runner alcança (NetworkPolicy) |
-| Chamadas ao IS | direto ao back | pelo relay do runner, assinado |
-| Banco | credenciais injetadas | **nenhuma**: dados pela API interna |
-| Disco | pasta de instalação da versão | raiz **somente leitura**; `/tmp` gravável |
+| | Na instância | Num host de apps | Externo |
+|---|---|---|---|
+| Quem decide | padrão | o administrador: `plugininstall -host` ou `setapphost` | o manifest: `runtime: "external"` |
+| Quem implanta | o IS | o IS, pelo runner | o cliente, com o pipeline dele |
+| Processo | filho do back, no contêiner do back | pod `isapp-<id>` no namespace `is-apps` do cluster | onde o cliente quiser |
+| Escuta em | `127.0.0.1:<porta dinâmica>` | `0.0.0.0:8000` (`IS_APP_PORT`); só o runner alcança (NetworkPolicy) | a URL dada na instalação (`-url`), em HTTPS, qualquer porta |
+| Chamadas ao IS | direto ao back | pelo relay do runner, assinado | nenhuma por enquanto (proposta: assinadas pelo próprio app) |
+| Banco | credenciais injetadas | **nenhuma**: dados pela API interna | **nenhuma**: dados pela API interna |
+| Disco | pasta de instalação da versão | raiz **somente leitura**; `/tmp` gravável | do cliente |
+| Conferir o `X-IS-Identity` | obrigatório | obrigatório | escolha do cliente (`external.verifies_identity`); hoje só `false` |
 
 ```
 navegador --> IS (login, RBAC, X-IS-Identity) --+--> pod na instância (127.0.0.1)
                                                 |
                                                 +--> runner (mTLS) --> pod no Kubernetes do cliente
+                                                |
+                                                +--> HTTPS --> app externo, implantado pelo cliente
 ```
 
-O código é o mesmo nos dois lugares. Um pod que segue este contrato muda de lugar sem mudar uma
-linha.
+O código é o mesmo nos três lugares. Um pod que segue este contrato muda de lugar sem mudar uma
+linha. O app externo (pacote, URL, encaminhamento, o que já existe e o que é proposta) está em
+[EXTERNAL.md](EXTERNAL.md).
 
 ---
 

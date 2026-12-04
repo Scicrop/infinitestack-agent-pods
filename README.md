@@ -44,6 +44,7 @@ Node e PHP rodam só num host de apps: o contêiner do back não tem esses runti
 | [PYTHON.md](PYTHON.md), [JAVA.md](JAVA.md), [NODE.md](NODE.md), [PHP.md](PHP.md) | o que é específico de cada linguagem: servidor, prefixo, identidade, dependências, imagem base |
 | [HOW_TO_PORT_AN_EXISTING_APP.md](HOW_TO_PORT_AN_EXISTING_APP.md) | levar para o IS um app web que já existe, sem perder o jeito como ele roda nos ambientes do time: a parte comum a todas as linguagens |
 | [HOW_TO_PORT_FASTAPI.md](HOW_TO_PORT_FASTAPI.md), [HOW_TO_PORT_DJANGO.md](HOW_TO_PORT_DJANGO.md), [HOW_TO_PORT_JAVA.md](HOW_TO_PORT_JAVA.md), [HOW_TO_PORT_NODE.md](HOW_TO_PORT_NODE.md), [HOW_TO_PORT_PHP.md](HOW_TO_PORT_PHP.md) | a migração em cada tecnologia |
+| [EXTERNAL.md](EXTERNAL.md) | app externo, implantado e operado pelo cliente com o pipeline dele; o IS só autentica e encaminha. Diz o que já está no IS e o que é proposta |
 | [AGENTS.md](AGENTS.md) | regras para agentes de código (Claude Code, Codex, Cursor) que trabalham aqui |
 
 A identidade visual dos apps está no
@@ -86,3 +87,4 @@ iscli -c "setapphost -app meu-pod -host <host de apps> -confirm"     # mover um 
 | Java (`jvm`, `native`) num host de apps | `infinitestack-back#1433` |
 | Node num host de apps | `infinitestack-back#1434` |
 | PHP num host de apps | `infinitestack-back#1435` |
+| app externo (`runtime: external`, `plugininstall -url`, `setappurl`), fatia mínima | `infinitestack-back` f579ea43 (EXTERNAL.md) |
