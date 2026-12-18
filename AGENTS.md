@@ -50,7 +50,7 @@ mudar, ela muda no `POD_CONTRACT.md` e no `check_pod.py` no mesmo PR.
    no manifest, no log ou em exemplo.
 8. **Disco:** grava só em `/tmp`.
 9. **Erros:** logados em stdout com contexto, tipo e causa, nunca `error: null`. Ao navegador vão só
-   um `code` e uma `message` traduzida (`pt` e `en`), com o status HTTP certo. Nada de stack trace
+   um `code` e uma `message` traduzida (`pt`, `en` e `es`), com o status HTTP certo. Nada de stack trace
    na resposta.
 10. **Recursos locais:** nada de CDN, Google Fonts ou script de terceiros.
 11. **Só ASCII simples** no lugar de travessão, meia-risca, aspas curvas, setas, bullet, ponto médio,
@@ -68,7 +68,7 @@ mudar, ela muda no `POD_CONTRACT.md` e no `check_pod.py` no mesmo PR.
 ## Idioma
 
 Código, comentários, logs, chaves de mensagem e textos de UI no código-fonte em **inglês**. As
-mensagens para a pessoa vêm da tabela de idiomas (`pt`, `en`). A documentação `.md` é em pt-BR.
+mensagens para a pessoa vêm da tabela de idiomas (`pt`, `en`, `es`). A documentação `.md` é em pt-BR.
 
 ## Versionamento
 

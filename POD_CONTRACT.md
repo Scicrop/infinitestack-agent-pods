@@ -300,8 +300,10 @@ app vai no schema `apps`, com o prefixo do `plugin_id`; análise vai em `gold`.
   terceiros. A instância do cliente pode não ter internet, e o IS proíbe origem de terceiros nos apps.
   Fonte do sistema (`system-ui`) dispensa arquivo.
 - **Idioma da pessoa.** Todo texto que a pessoa lê, inclusive as mensagens de erro, sai de uma tabela
-  de mensagens por idioma: pelo menos `pt` e `en`, escolhido pelo `Accept-Language` (`pt-BR` vira
-  `pt`), com `en` como padrão. A chave e o código ficam em inglês.
+  de mensagens por idioma: pelo menos `pt`, `en` e `es` (espanhol latino-americano neutro), escolhido
+  pelo `Accept-Language` (`pt-BR` vira `pt`), com `en` como padrão. O IS põe na frente desse cabeçalho o
+  idioma que a pessoa salvou em Minha conta; use o primeiro idioma da lista que o app conhece. A chave
+  e o código ficam em inglês.
 - **Erro na tela é a `message` do servidor**, já traduzida, num lugar visível perto do que falhou.
   Nunca o `code`, um JSON cru ou "Error: undefined".
 - **Só ASCII simples no lugar destes caracteres**, no código, nos templates, nos textos de UI e nos
@@ -362,7 +364,7 @@ launcher (em Java, do app).
 - [ ] nenhuma credencial, IP ou URL de instância no código, no manifest ou no log
 - [ ] grava só em `/tmp`
 - [ ] `max_heap_mb` medido com folga; sobe em menos de 90 s
-- [ ] erros logados com contexto em stdout; nada interno no navegador; mensagens em `pt` e `en`
+- [ ] erros logados com contexto em stdout; nada interno no navegador; mensagens em `pt`, `en` e `es`
 - [ ] sem CDN nem fonte externa; só ASCII simples no lugar dos caracteres proibidos
 - [ ] testado na instância **e** num host de apps (`plugininstall -host`), se for para cliente com cluster
 - [ ] versão nova a cada mudança; nenhum dado de cliente neste repositório
